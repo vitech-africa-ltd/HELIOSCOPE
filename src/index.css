@@ -1,1 +1,107 @@
 @import "tailwindcss";
+
+@theme {
+  --font-display: "Unbounded", "Space Grotesk", sans-serif;
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-void: #05070f;
+  --color-abyss: #0a101f;
+  --color-panel: #0c1326;
+  --color-raised: #121b34;
+  --color-line: #202c4d;
+  --color-linesoft: #172140;
+  --color-ink: #e9eef9;
+  --color-dim: #94a0bc;
+  --color-faint: #5d6988;
+  --color-solar: #ffc45e;
+  --color-ember: #f08a2e;
+  --color-mint: #8fd8c7;
+  --color-signal: #7fb4f5;
+}
+
+html,
+body {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-void);
+  overscroll-behavior: none;
+}
+
+/* ---------- starfield ---------- */
+@keyframes twinkle {
+  0%, 100% { opacity: var(--min-o, 0.15); transform: scale(0.85); }
+  50%      { opacity: var(--max-o, 0.9);  transform: scale(1); }
+}
+.star {
+  position: absolute;
+  border-radius: 9999px;
+  background: #fff;
+  animation: twinkle var(--dur, 4s) ease-in-out var(--delay, 0s) infinite;
+  will-change: opacity, transform;
+}
+@keyframes drift {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-2.2%, 1.4%, 0); }
+}
+.star-drift { animation: drift 140s ease-in-out infinite alternate; }
+.star-drift-slow { animation: drift 220s ease-in-out infinite alternate-reverse; }
+
+/* ---------- entrances / micro-motion ---------- */
+@keyframes statIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.stat-in { animation: statIn 0.5s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.rise-in { animation: riseIn 0.55s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+
+@keyframes sheetUp {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.sheet-up { animation: sheetUp 0.4s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+
+/* ---------- sun & planets ---------- */
+@keyframes sunPulse {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50%      { opacity: 0.9;  transform: scale(1.14); }
+}
+.sun-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sunPulse 5.5s ease-in-out infinite;
+}
+
+.planet-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.25s cubic-bezier(0.22, 0.9, 0.3, 1);
+  cursor: pointer;
+}
+.planet-node:hover { transform: scale(1.22); }
+
+.orbit-ring { transition: stroke 0.25s ease, stroke-opacity 0.25s ease, stroke-width 0.25s ease; }
+.body-label { transition: opacity 0.2s ease, fill 0.2s ease; pointer-events: none; }
+
+@keyframes blip {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.35; }
+}
+.status-blip { animation: blip 1.6s ease-in-out infinite; }
+
+@keyframes growBar {
+  from { width: 0; }
+  to   { width: var(--w, 0%); }
+}
+.grow-bar { animation: growBar 0.9s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+
+/* ---------- scrollbars ---------- */
+.slim-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.slim-scroll::-webkit-scrollbar-track { background: transparent; }
+.slim-scroll::-webkit-scrollbar-thumb { background: #223055; border-radius: 999px; }
+.slim-scroll { scrollbar-width: thin; scrollbar-color: #223055 transparent; }
