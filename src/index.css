@@ -78,6 +78,18 @@ body {
 }
 .sheet-up { animation: sheetUp 0.4s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
 
+@keyframes menuIn {
+  from { opacity: 0; transform: translateX(32px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.menu-in { animation: menuIn 0.32s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.fade-in { animation: fadeIn 0.25s ease both; }
+
 @keyframes growBar {
   from { width: 0; }
 }
@@ -126,7 +138,9 @@ body {
   .star-drift,
   .star-drift-slow,
   .sun-halo,
-  .status-blip {
+  .status-blip,
+  .menu-in,
+  .fade-in {
     animation: none !important;
   }
   .grow-bar { animation: none; width: var(--w, 0%); }

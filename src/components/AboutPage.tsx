@@ -129,10 +129,12 @@ export default function AboutPage({ onClose }: { onClose: () => void }) {
               mission, en bas à droite, compte les années et les jours écoulés depuis le lancement.
             </p>
             <p>
-              Cliquez sur un corps — planète ou Soleil — pour ouvrir sa fiche complète : signes vitaux,
-              profil physique, échelle relative, télémétrie en direct, bulletin météo et note d'expert selon
-              le profil choisi. Le mode <span className="text-ink">Météo</span> affiche les huit mondes comme
-              un tableau de surveillance : températures, vents, pression, radiations, couleur du ciel.
+              Trois vues composent le poste de pilotage : la <span className="text-ink">Carte</span> (l'orrery en temps
+              réel), le bulletin <span className="text-ink">Météo</span> (huit mondes sous surveillance :
+              températures, vents, pression, radiations, couleur du ciel) et le{" "}
+              <span className="text-ink">Registre</span> (comparatif complet des neuf corps). Cliquez sur un
+              corps — planète ou Soleil — pour ouvrir sa fiche : signes vitaux, profil physique, échelle
+              relative, télémétrie en direct, bulletin météo et note d'expert selon le profil choisi.
             </p>
           </Section>
 
@@ -253,6 +255,7 @@ export default function AboutPage({ onClose }: { onClose: () => void }) {
                 { k: ["1", "…", "8"], d: "Sélectionner une planète, de Mercure à Neptune" },
                 { k: ["0"], d: "Sélectionner le Soleil" },
                 { k: ["M"], d: "Basculer Carte orbitale / Bulletin météo" },
+                { k: ["R"], d: "Basculer Carte orbitale / Registre des corps" },
                 { k: ["T"], d: "Afficher / masquer les traînées orbitales" },
                 { k: ["L"], d: "Afficher / masquer les étiquettes" },
                 { k: ["Échap"], d: "Fermer la fiche ou la page en cours" },
