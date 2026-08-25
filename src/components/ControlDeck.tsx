@@ -70,7 +70,7 @@ export default function ControlDeck({
         {/* rate */}
         <div className="flex shrink-0 items-center gap-0.5">
           <span className="mr-1.5 hidden font-mono text-[10px] tracking-[0.24em] text-faint md:block">
-            RATE
+            VITESSE
           </span>
           {SPEEDS.map((s) => (
             <button
@@ -117,7 +117,7 @@ export default function ControlDeck({
             YR {String(years).padStart(2, "0")} · DAY {String(days).padStart(3, "0")}
           </div>
           <div className="font-mono text-[9px] tracking-[0.22em] text-faint">
-            {playing ? "RUNNING" : "HALTED"} · ×{speed}
+            {playing ? "EN COURS" : "EN PAUSE"} · ×{speed}
           </div>
         </div>
       </div>

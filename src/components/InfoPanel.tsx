@@ -7,14 +7,21 @@ import {
   NEPTUNE_AU,
   NEPTUNE_PERIOD_DAYS,
   PLANETS,
+  RADIATION_LABELS,
+  ROLES,
   formatKm,
   formatPeriod,
+  formatTemp,
+  liveTemp,
+  liveWind,
   type Body,
+  type RoleId,
 } from "../data/planets";
 
 interface InfoPanelProps {
   body: Body | null;
   simDays: number;
+  role: RoleId;
   onClose: () => void;
   onSelect: (id: string) => void;
 }
@@ -76,26 +83,53 @@ function Bar({
   );
 }
 
-function GuidePanel({ onSelect }: { onSelect: (id: string) => void }) {
+/** 5 segments de radiation, colorés selon la sévérité. */
+function RadiationMeter({ level }: { level: number }) {
+  const color = level >= 5 ? "#ff6d5e" : level >= 4 ? "#f08a2e" : level >= 3 ? "#ffc45e" : "#8fd8c7";
+  return (
+    <div className="flex items-center gap-2">
+      <div className="flex flex-1 gap-1">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <div
+            key={i}
+            className="h-1.5 flex-1 rounded-sm transition-colors"
+            style={{ background: i <= level ? color : "#172140" }}
+          />
+        ))}
+      </div>
+      <span className="font-mono text-[10px] font-semibold tracking-[0.12em]" style={{ color }}>
+        {RADIATION_LABELS[level - 1]}
+      </span>
+    </div>
+  );
+}
+
+function GuidePanel({ role, onSelect }: { role: RoleId; onSelect: (id: string) => void }) {
+  const activeRole = ROLES.find((r) => r.id === role) ?? ROLES[0];
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-linesoft p-5 pb-4">
-        <div className="font-mono text-[10px] uppercase tracking-[0.28em] text-solar">Mission briefing</div>
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[10px] uppercase tracking-[0.28em] text-solar">Journal de bord</span>
+          <span
+            className="rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em]"
+            style={{ borderColor: `${activeRole.color}66`, color: activeRole.color }}
+          >
+            {activeRole.label}
+          </span>
+        </div>
         <h2 className="mt-2 font-display text-lg font-semibold leading-snug text-ink">
-          Survey the eight worlds
+          Huit mondes, un regard
         </h2>
-        <p className="mt-2 text-[13px] leading-relaxed text-dim">
-          Select any body on the chart — or from the register below — to open its data sheet.
-          Motion runs on true relative orbital periods: Mercury laps 687 times per Neptune year.
-        </p>
+        <p className="mt-2 text-[13px] leading-relaxed text-dim">{activeRole.tagline}</p>
       </div>
 
-      {/* system overview */}
+      {/* aperçu système */}
       <div className="grid grid-cols-3 gap-px border-b border-linesoft bg-linesoft">
         {[
-          { n: "1", l: "G2V STAR" },
-          { n: "8", l: "PLANETS" },
-          { n: "2", l: "MINOR BODIES*" },
+          { n: "1", l: "ÉTOILE G2V" },
+          { n: "8", l: "PLANÈTES" },
+          { n: "2", l: "CORPS MINEURS*" },
         ].map((s, i) => (
           <div key={s.l} className="stat-in bg-panel px-3 py-3 text-center" style={{ animationDelay: `${80 + i * 60}ms` }}>
             <div className="font-display text-xl font-bold text-ink">{s.n}</div>
@@ -104,12 +138,12 @@ function GuidePanel({ onSelect }: { onSelect: (id: string) => void }) {
         ))}
       </div>
 
-      {/* body register */}
+      {/* registre */}
       <div className="slim-scroll min-h-0 flex-1 overflow-y-auto">
         <div className="flex items-center gap-2 px-5 pt-3.5 font-mono text-[9px] uppercase tracking-[0.2em] text-faint">
-          <span className="w-[38%]">Body</span>
-          <span className="w-[26%] text-right">Dist · AU</span>
-          <span className="flex-1 text-right">Period</span>
+          <span className="w-[38%]">Corps</span>
+          <span className="w-[26%] text-right">Dist · UA</span>
+          <span className="flex-1 text-right">Période</span>
         </div>
         <div className="px-3 pb-2 pt-1">
           {ALL_BODIES.map((b, i) => (
@@ -127,7 +161,7 @@ function GuidePanel({ onSelect }: { onSelect: (id: string) => void }) {
                 {b.name}
               </span>
               <span className="w-[26%] text-right font-mono text-[11px] text-dim">
-                {b.kind === "star" ? "0.00" : b.distanceAU.toFixed(2)}
+                {b.kind === "star" ? "0,00" : b.distanceAU.toLocaleString("fr-FR")}
               </span>
               <span className="flex-1 text-right font-mono text-[11px] text-dim">
                 {b.kind === "star" ? "—" : formatPeriod(b.periodDays)}
@@ -145,37 +179,43 @@ function GuidePanel({ onSelect }: { onSelect: (id: string) => void }) {
           ))}
         </div>
         <div className="px-5 pb-3 font-mono text-[9px] tracking-[0.14em] text-faint">
-          * ASTEROID BELT + SHORT-PERIOD COMET SHOWN ON CHART
+          * CEINTURE D'ASTÉROÏDES + COMÈTE PÉRIODIQUE SUR LA CARTE
         </div>
       </div>
 
       <div className="border-t border-linesoft p-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[10px] tracking-[0.14em] text-faint">
-          <span><kbd className="rounded border border-line bg-raised px-1.5 py-0.5 text-dim">SPACE</kbd> PAUSE</span>
-          <span><kbd className="rounded border border-line bg-raised px-1.5 py-0.5 text-dim">1–8</kbd> SELECT</span>
-          <span><kbd className="rounded border border-line bg-raised px-1.5 py-0.5 text-dim">T</kbd> TRAILS</span>
-          <span><kbd className="rounded border border-line bg-raised px-1.5 py-0.5 text-dim">L</kbd> LABELS</span>
-          <span><kbd className="rounded border border-line bg-raised px-1.5 py-0.5 text-dim">ESC</kbd> CLOSE</span>
+          <span><kbd className="rounded border border-line bg-raised px-1.5 py-0.5 text-dim">ESPACE</kbd> PAUSE</span>
+          <span><kbd className="rounded border border-line bg-raised px-1.5 py-0.5 text-dim">1–8</kbd> CHOISIR</span>
+          <span><kbd className="rounded border border-line bg-raised px-1.5 py-0.5 text-dim">M</kbd> MÉTÉO</span>
+          <span><kbd className="rounded border border-line bg-raised px-1.5 py-0.5 text-dim">ÉCHAP</kbd> FERMER</span>
         </div>
         <div className="mt-2.5 font-mono text-[9px] tracking-[0.16em] text-faint/80">
-          DATA · NASA PLANETARY FACT SHEET
+          DONNÉES · NASA PLANETARY FACT SHEET
         </div>
       </div>
     </div>
   );
 }
 
-export default function InfoPanel({ body, simDays, onClose, onSelect }: InfoPanelProps) {
-  if (!body) return <GuidePanel onSelect={onSelect} />;
+export default function InfoPanel({ body, simDays, role, onClose, onSelect }: InfoPanelProps) {
+  if (!body) return <GuidePanel role={role} onSelect={onSelect} />;
 
   const isStar = body.kind === "star";
   const earthRatio = body.diameterKm / EARTH_DIAMETER_KM;
   const jupiterRatio = body.diameterKm / JUPITER_DIAMETER_KM;
   const planetIndex = isStar ? null : PLANETS.findIndex((p) => p.id === body.id) + 1;
+  const activeRole = ROLES.find((r) => r.id === role) ?? ROLES[0];
+  const note = body.personas[role];
+  const w = body.weather;
+  const seed = planetIndex ?? 0;
+  const tempNow = liveTemp(w, simDays, seed);
+  const windNow = liveWind(w, simDays, seed);
+  const warming = Math.cos(simDays * 0.55 + seed * 1.7) > 0;
 
   const distanceText =
     body.distanceNote ??
-    `${body.distanceAU.toFixed(2)} AU · ${(body.distanceAU * AU_IN_MKM).toFixed(1)} M km`;
+    `${body.distanceAU.toLocaleString("fr-FR")} UA · ${(body.distanceAU * AU_IN_MKM).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} M km`;
 
   const angleDeg =
     !isStar && body.periodDays > 0
@@ -185,7 +225,7 @@ export default function InfoPanel({ body, simDays, onClose, onSelect }: InfoPane
   return (
     <div key={body.id} className="slim-scroll h-full overflow-y-auto">
       <div className="p-5">
-        {/* header */}
+        {/* entête */}
         <div className="rise-in flex items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
@@ -210,7 +250,7 @@ export default function InfoPanel({ body, simDays, onClose, onSelect }: InfoPane
           </div>
           <button
             onClick={onClose}
-            aria-label="Close panel"
+            aria-label="Fermer le panneau"
             className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line text-dim transition-colors hover:border-faint hover:text-ink"
           >
             <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -219,7 +259,7 @@ export default function InfoPanel({ body, simDays, onClose, onSelect }: InfoPane
           </button>
         </div>
 
-        {/* field note */}
+        {/* note de terrain */}
         <p
           className="stat-in mt-4 border-l-2 pl-3 text-[13px] leading-relaxed text-dim"
           style={{ borderColor: body.color, animationDelay: "40ms" }}
@@ -227,41 +267,41 @@ export default function InfoPanel({ body, simDays, onClose, onSelect }: InfoPane
           {body.fact}
         </p>
 
-        {/* 01 · vitals */}
+        {/* 01 · signes vitaux */}
         <div className="mt-6">
-          <SectionHead index="01" title="Vitals" />
+          <SectionHead index="01" title="Signes vitaux" />
           <div className="grid grid-cols-2 gap-2">
-            <Stat label="Diameter" value={formatKm(body.diameterKm)} delay={100} />
-            <Stat label="Dist. from Sun" value={distanceText} delay={140} />
-            <Stat label="Orbital period" value={body.periodNote ?? formatPeriod(body.periodDays)} delay={180} />
-            <Stat label="Day length" value={body.rotationLabel} delay={220} />
+            <Stat label="Diamètre" value={formatKm(body.diameterKm)} delay={100} />
+            <Stat label="Dist. au Soleil" value={distanceText} delay={140} />
+            <Stat label="Période orbitale" value={body.periodNote ?? formatPeriod(body.periodDays)} delay={180} />
+            <Stat label="Durée du jour" value={body.rotationLabel} delay={220} />
           </div>
         </div>
 
-        {/* 02 · physical profile */}
+        {/* 02 · profil physique */}
         <div className="mt-6">
-          <SectionHead index="02" title="Physical profile" />
+          <SectionHead index="02" title="Profil physique" />
           <div className="stat-in rounded-lg border border-linesoft bg-raised/40 px-3.5 py-1" style={{ animationDelay: "260ms" }}>
-            <Row k="Mass" v={body.massLabel} />
-            <Row k="Gravity" v={body.gravityLabel} />
-            <Row k="Orbital velocity" v={body.velocityLabel} />
-            <Row k="Axial tilt" v={body.tiltLabel} />
-            <Row k="Eccentricity" v={body.eccentricityLabel} />
-            <Row k="Mean temp" v={body.tempLabel} />
-            <Row k="Moons" v={body.moonsLabel} />
+            <Row k="Masse" v={body.massLabel} />
+            <Row k="Gravité" v={body.gravityLabel} />
+            <Row k="Vitesse orbitale" v={body.velocityLabel} />
+            <Row k="Inclinaison axiale" v={body.tiltLabel} />
+            <Row k="Excentricité" v={body.eccentricityLabel} />
+            <Row k="Temp. moyenne" v={body.tempLabel} />
+            <Row k="Lunes" v={body.moonsLabel} />
           </div>
         </div>
 
-        {/* 03 · relative scale */}
+        {/* 03 · échelle relative */}
         <div className="mt-6">
-          <SectionHead index="03" title="Relative scale" />
+          <SectionHead index="03" title="Échelle relative" />
           <div className="space-y-4">
             <Bar
-              label="Size"
+              label="Taille"
               value={
                 isStar
-                  ? "9.7× Jupiter"
-                  : `${earthRatio >= 10 ? earthRatio.toFixed(0) : earthRatio.toFixed(2)}× Earth`
+                  ? "9,7× Jupiter"
+                  : `${earthRatio >= 10 ? earthRatio.toFixed(0).replace(".", ",") : earthRatio.toFixed(2).replace(".", ",")}× la Terre`
               }
               width={isStar ? 100 : Math.sqrt(jupiterRatio) * 100}
               color={body.color}
@@ -269,14 +309,14 @@ export default function InfoPanel({ body, simDays, onClose, onSelect }: InfoPane
             />
             <Bar
               label="Distance"
-              value={isStar ? "system centre" : `${((body.distanceAU / NEPTUNE_AU) * 100) | 0}% of Neptune's`}
+              value={isStar ? "centre du système" : `${((body.distanceAU / NEPTUNE_AU) * 100) | 0} % de Neptune`}
               width={isStar ? 2 : (body.distanceAU / NEPTUNE_AU) * 100}
               color={body.color}
               delay={370}
             />
             <Bar
-              label="Year length"
-              value={isStar ? "galactic" : `${((body.periodDays / NEPTUNE_PERIOD_DAYS) * 100) | 0}% of Neptune's`}
+              label="Durée d'année"
+              value={isStar ? "galactique" : `${((body.periodDays / NEPTUNE_PERIOD_DAYS) * 100) | 0} % de Neptune`}
               width={isStar ? 100 : Math.sqrt(body.periodDays / NEPTUNE_PERIOD_DAYS) * 100}
               color={body.color}
               delay={420}
@@ -284,13 +324,13 @@ export default function InfoPanel({ body, simDays, onClose, onSelect }: InfoPane
           </div>
         </div>
 
-        {/* 04 · live telemetry */}
+        {/* 04 · télémétrie */}
         {angleDeg !== null && (
           <div className="mt-6">
-            <SectionHead index="04" title="Live telemetry" />
+            <SectionHead index="04" title="Télémétrie en direct" />
             <div className="stat-in rounded-lg border border-linesoft bg-raised/50 p-3.5" style={{ animationDelay: "460ms" }}>
               <div className="flex items-baseline justify-between">
-                <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-faint">Orbit position</span>
+                <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-faint">Position orbitale</span>
                 <span className="font-mono text-[20px] font-semibold leading-none text-solar">
                   {angleDeg.toFixed(0)}°
                 </span>
@@ -305,22 +345,109 @@ export default function InfoPanel({ body, simDays, onClose, onSelect }: InfoPane
                 />
               </div>
               <div className="mt-2.5 flex justify-between font-mono text-[10px] tracking-[0.14em] text-faint">
-                <span>{((simDays / body.periodDays) | 0)} REV ELAPSED</span>
-                <span>{(360 / body.periodDays).toFixed(3)}°/DAY</span>
+                <span>{((simDays / body.periodDays) | 0)} RÉVOLUTIONS ÉCOULÉES</span>
+                <span>{(360 / body.periodDays).toLocaleString("fr-FR", { maximumFractionDigits: 3 })}°/JOUR</span>
               </div>
             </div>
           </div>
         )}
 
+        {/* 05 · météo */}
+        <div className="mt-6">
+          <SectionHead index="05" title="Bulletin météo" />
+          <div
+            className="stat-in rounded-lg border border-linesoft bg-raised/50 p-3.5"
+            style={{ animationDelay: "500ms", borderLeftColor: body.color, borderLeftWidth: 2 }}
+          >
+            {isStar ? (
+              <>
+                <div className="flex items-baseline justify-between">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-faint">Vent solaire</span>
+                  <span className="font-mono text-[18px] font-semibold text-solar">
+                    ≈ {Math.round(400 + 14 * Math.sin(simDays * 0.07))} km/s
+                  </span>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 font-mono text-[10px] tracking-[0.12em] text-dim">
+                  <div className="rounded border border-linesoft bg-panel px-2 py-1.5">CYCLE 25 · EN COURS</div>
+                  <div className="rounded border border-linesoft bg-panel px-2 py-1.5">RAYONNEMENT : SOURCE</div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex items-baseline justify-between gap-3">
+                  <div>
+                    <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-faint">Température</span>
+                    <div className="mt-0.5 flex items-baseline gap-1.5">
+                      <span className="font-mono text-[22px] font-semibold leading-none text-ink">
+                        {formatTemp(tempNow)}
+                        <span className="text-[12px] text-dim"> °C</span>
+                      </span>
+                      <span
+                        className="font-mono text-[11px]"
+                        style={{ color: warming ? "#f08a2e" : "#7fb4f5" }}
+                        title={warming ? "réchauffement" : "refroidissement"}
+                      >
+                        {warming ? "▲" : "▼"}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="h-3.5 w-3.5 rounded-full border border-line"
+                      style={{ background: w.sky.color }}
+                    />
+                    <span className="font-mono text-[10px] tracking-[0.1em] text-dim">{w.sky.label}</span>
+                  </div>
+                </div>
+                <div className="mt-3 space-y-1.5">
+                  <div className="flex items-baseline justify-between">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-faint">Vent</span>
+                    <span className="font-mono text-[11px] text-ink">
+                      {windNow.toLocaleString("fr-FR")} km/h
+                    </span>
+                  </div>
+                  <div className="flex items-baseline justify-between">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-faint">Pression</span>
+                    <span className="font-mono text-[11px] text-ink">{w.pressure}</span>
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <RadiationMeter level={w.radiation} />
+                </div>
+              </>
+            )}
+            <p className="mt-3 border-t border-linesoft pt-2.5 text-[12px] leading-relaxed text-dim">
+              {w.headline}
+            </p>
+          </div>
+        </div>
+
+        {/* 06 · regard du profil */}
+        <div className="mt-6">
+          <SectionHead index="06" title={`Regard ${activeRole.label}`} />
+          <div
+            className="stat-in rounded-lg border border-linesoft bg-raised/50 p-3.5"
+            style={{ animationDelay: "540ms", borderLeftColor: activeRole.color, borderLeftWidth: 2 }}
+          >
+            <span
+              className="inline-block rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em]"
+              style={{ borderColor: `${activeRole.color}66`, color: activeRole.color }}
+            >
+              {note.badge}
+            </span>
+            <p className="mt-2.5 text-[12.5px] leading-relaxed text-dim">{note.text}</p>
+          </div>
+        </div>
+
         <div className="mt-5 flex items-center justify-between pb-1">
           <span className="font-mono text-[9px] tracking-[0.16em] text-faint/80">
-            DATA · NASA PLANETARY FACT SHEET
+            DONNÉES · NASA PLANETARY FACT SHEET
           </span>
           <button
             onClick={onClose}
             className="font-mono text-[10px] tracking-[0.18em] text-dim transition-colors hover:text-solar"
           >
-            RETURN TO SURVEY →
+            RETOUR AU REGISTRE →
           </button>
         </div>
       </div>

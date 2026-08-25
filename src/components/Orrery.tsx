@@ -333,7 +333,7 @@ export default function Orrery({ simDays, selectedId, onSelect, showLabels, trai
             fill={sunSelected ? "#ffc45e" : "#8b93a8"}
             opacity={showLabels || sunSelected || hoveredId === SUN.id ? (sunSelected ? 1 : 0.75) : 0}
           >
-            SUN
+            SOLEIL
           </text>
         </g>
 
@@ -394,17 +394,17 @@ export default function Orrery({ simDays, selectedId, onSelect, showLabels, trai
 
       {/* cartographic HUD notes */}
       <div className="pointer-events-none absolute bottom-3 left-4 font-mono text-[10px] tracking-[0.22em] text-faint">
-        ORBIT SPACING √-COMPRESSED · BODIES NOT TO SCALE
+        ESPACEMENT ORBITAL √-COMPRESSÉ · CORPS HORS ÉCHELLE
       </div>
       <div className="pointer-events-none absolute right-4 top-3 hidden font-mono text-[10px] tracking-[0.22em] text-faint sm:block">
-        TOP-DOWN · ECLIPTIC PLANE
+        VUE ZÉNITHALE · PLAN DE L'ÉCLIPTIQUE
       </div>
       <div className="pointer-events-none absolute left-4 top-3 hidden items-center gap-4 font-mono text-[10px] tracking-[0.18em] text-faint md:flex">
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-px w-5 border-t border-dashed border-signal/50" /> ASTEROID BELT
+          <span className="inline-block h-px w-5 border-t border-dashed border-signal/50" /> CEINTURE D'ASTÉROÏDES
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-signal/80" /> SHORT-PERIOD COMET
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-signal/80" /> COMÈTE PÉRIODIQUE
         </span>
       </div>
     </div>
