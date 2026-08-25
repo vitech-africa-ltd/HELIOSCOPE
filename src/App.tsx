@@ -95,6 +95,44 @@ const VIEWS: { id: View; label: string; desc: string; key: string }[] = [
   { id: "registre", label: "Registre", desc: "Comparatif des neuf corps", key: "R" },
 ];
 
+/** Menu des trois vues — indicateur ambre coulissant, réutilisé desktop et mobile. */
+function ViewTabs({
+  view,
+  setView,
+  className,
+}: {
+  view: View;
+  setView: (v: View) => void;
+  className?: string;
+}) {
+  const idx = VIEWS.findIndex((v) => v.id === view);
+  return (
+    <nav
+      aria-label="Navigation principale"
+      className={`relative grid grid-cols-3 rounded-full border border-line bg-panel p-1 ${className ?? ""}`}
+    >
+      <span
+        aria-hidden
+        className="absolute bottom-1 left-1 top-1 w-[calc((100%-8px)/3)] rounded-full border border-faint/40 bg-raised shadow-[0_2px_12px_rgba(0,0,0,0.4)] transition-transform duration-300 ease-[cubic-bezier(0.22,0.9,0.3,1)]"
+        style={{ transform: `translateX(${idx * 100}%)` }}
+      />
+      {VIEWS.map((v) => (
+        <button
+          key={v.id}
+          onClick={() => setView(v.id)}
+          aria-current={view === v.id ? "page" : undefined}
+          className={`relative z-10 flex h-9 items-center justify-center gap-1.5 rounded-full px-2 font-mono text-[10px] tracking-[0.14em] transition-colors sm:px-4 sm:text-[10px] sm:tracking-[0.18em] ${
+            view === v.id ? "font-semibold text-solar" : "text-dim hover:text-ink"
+          }`}
+        >
+          <ViewIcon v={v.id} className="h-3.5 w-3.5" />
+          {v.label.toUpperCase()}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 function Toggle({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
   return (
     <button
@@ -183,7 +221,6 @@ export default function App() {
 
   const selectedBody = ALL_BODIES.find((b) => b.id === selectedId) ?? null;
   const trailDays = showTrails ? Math.min(simDays, 30 + 8 * speed) : 0;
-  const viewIndex = VIEWS.findIndex((v) => v.id === view);
 
   const openBodyOnMap = (id: string) => {
     setSelectedId(id);
@@ -213,29 +250,7 @@ export default function App() {
         </div>
 
         {/* menu principal — desktop */}
-        <nav
-          aria-label="Navigation principale"
-          className="relative hidden grid-cols-3 rounded-full border border-line bg-panel p-1 md:grid"
-        >
-          <span
-            aria-hidden
-            className="absolute bottom-1 left-1 top-1 w-[calc((100%-8px)/3)] rounded-full border border-faint/40 bg-raised transition-transform duration-300 ease-[cubic-bezier(0.22,0.9,0.3,1)]"
-            style={{ transform: `translateX(${viewIndex * 100}%)` }}
-          />
-          {VIEWS.map((v) => (
-            <button
-              key={v.id}
-              onClick={() => setView(v.id)}
-              aria-current={view === v.id ? "page" : undefined}
-              className={`relative z-10 flex h-8 items-center justify-center gap-1.5 px-4 font-mono text-[10px] tracking-[0.18em] transition-colors ${
-                view === v.id ? "font-semibold text-solar" : "text-dim hover:text-ink"
-              }`}
-            >
-              <ViewIcon v={v.id} className="h-3 w-3" />
-              {v.label.toUpperCase()}
-            </button>
-          ))}
-        </nav>
+        <ViewTabs view={view} setView={setView} className="hidden md:grid" />
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {/* profils d'observateur */}
@@ -270,26 +285,38 @@ export default function App() {
             À PROPOS
           </button>
 
-          {/* hamburger — mobile */}
+          {/* bouton menu — mobile */}
           <button
             onClick={() => setMenuOpen((o) => !o)}
-            aria-label="Ouvrir le menu"
+            aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"}
             aria-expanded={menuOpen}
-            className="relative flex h-9 w-9 items-center justify-center rounded-full border border-line text-ink transition-colors hover:border-faint md:hidden"
+            className={`flex h-9 shrink-0 items-center gap-2.5 rounded-full border px-3.5 transition-colors lg:hidden ${
+              menuOpen
+                ? "border-solar/60 bg-solar/10 text-solar"
+                : "border-line text-ink hover:border-faint"
+            }`}
           >
-            <span
-              className={`absolute left-2.5 right-2.5 top-1/2 h-px bg-current transition-transform duration-300 ${
-                menuOpen ? "rotate-45" : "-translate-y-[4px]"
-              }`}
-            />
-            <span
-              className={`absolute left-2.5 right-2.5 top-1/2 h-px bg-current transition-transform duration-300 ${
-                menuOpen ? "-rotate-45" : "translate-y-[4px]"
-              }`}
-            />
+            <span className="relative block h-3 w-4">
+              <span
+                className={`absolute left-0 right-0 top-1/2 h-[1.5px] rounded-full bg-current transition-transform duration-300 ${
+                  menuOpen ? "rotate-45" : "-translate-y-[4px]"
+                }`}
+              />
+              <span
+                className={`absolute left-0 right-0 top-1/2 h-[1.5px] rounded-full bg-current transition-transform duration-300 ${
+                  menuOpen ? "-rotate-45" : "translate-y-[4px]"
+                }`}
+              />
+            </span>
+            <span className="font-mono text-[10px] font-semibold tracking-[0.22em]">MENU</span>
           </button>
         </div>
       </header>
+
+      {/* barre de navigation — visible sous 768 px */}
+      <div className="relative z-20 shrink-0 border-b border-line bg-panel/70 px-3 py-2 backdrop-blur-sm md:hidden">
+        <ViewTabs view={view} setView={setView} className="w-full" />
+      </div>
 
       {/* scène + panneau */}
       <div className="relative z-10 flex min-h-0 flex-1">
@@ -354,7 +381,7 @@ export default function App() {
 
       {/* tiroir de navigation — mobile */}
       {menuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden">
+        <div className="fixed inset-0 z-50 lg:hidden">
           <div className="fade-in absolute inset-0 bg-void/80 backdrop-blur-sm" onClick={() => setMenuOpen(false)} />
           <div className="menu-in absolute inset-y-0 right-0 flex w-[88%] max-w-[360px] flex-col border-l border-line bg-abyss/95">
             <div className="flex items-center justify-between border-b border-line px-5 py-4">

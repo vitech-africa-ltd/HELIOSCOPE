@@ -90,7 +90,7 @@ export default function ControlDeck({
         <div className="hidden h-6 w-px shrink-0 bg-line lg:block" />
 
         {/* body quick-nav */}
-        <nav className="slim-scroll hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto lg:flex">
+        <nav className="slim-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
           {ALL_BODIES.map((b) => {
             const active = selectedId === b.id;
             return (
@@ -109,12 +109,11 @@ export default function ControlDeck({
             );
           })}
         </nav>
-        <div className="flex-1 lg:hidden" />
 
         {/* mission clock */}
         <div className="ml-auto shrink-0 text-right leading-tight">
           <div className="font-mono text-[12px] font-medium tracking-[0.12em] text-solar">
-            YR {String(years).padStart(2, "0")} · DAY {String(days).padStart(3, "0")}
+            AN {String(years).padStart(2, "0")} · J {String(days).padStart(3, "0")}
           </div>
           <div className="font-mono text-[9px] tracking-[0.22em] text-faint">
             {playing ? "EN COURS" : "EN PAUSE"} · ×{speed}
