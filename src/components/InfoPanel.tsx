@@ -152,6 +152,7 @@ function GuidePanel({ onSelect }: { onSelect: (id: string) => void }) {
       <div className="border-t border-linesoft p-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[10px] tracking-[0.14em] text-faint">
           <span><kbd className="rounded border border-line bg-raised px-1.5 py-0.5 text-dim">SPACE</kbd> PAUSE</span>
+          <span><kbd className="rounded border border-line bg-raised px-1.5 py-0.5 text-dim">1–8</kbd> SELECT</span>
           <span><kbd className="rounded border border-line bg-raised px-1.5 py-0.5 text-dim">T</kbd> TRAILS</span>
           <span><kbd className="rounded border border-line bg-raised px-1.5 py-0.5 text-dim">L</kbd> LABELS</span>
           <span><kbd className="rounded border border-line bg-raised px-1.5 py-0.5 text-dim">ESC</kbd> CLOSE</span>

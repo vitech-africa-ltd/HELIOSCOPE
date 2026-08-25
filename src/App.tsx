@@ -3,7 +3,8 @@ import Starfield from "./components/Starfield";
 import Orrery from "./components/Orrery";
 import InfoPanel from "./components/InfoPanel";
 import ControlDeck from "./components/ControlDeck";
-import { ALL_BODIES } from "./data/planets";
+import AboutPage from "./components/AboutPage";
+import { ALL_BODIES, PLANETS, SUN } from "./data/planets";
 
 const BASE_DAYS_PER_SECOND = 20; // at ×1, one real second = 20 simulated days
 
@@ -43,12 +44,15 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showTrails, setShowTrails] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
+  const [showAbout, setShowAbout] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
   const playingRef = useRef(playing);
   const speedRef = useRef(speed);
+  const aboutRef = useRef(showAbout);
   playingRef.current = playing;
   speedRef.current = speed;
+  aboutRef.current = showAbout;
 
   /* simulation clock */
   useEffect(() => {
@@ -66,7 +70,7 @@ export default function App() {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  /* keyboard: space = play/pause · esc = deselect · t = trails · l = labels */
+  /* keyboard: space = play/pause · esc = close · t = trails · l = labels · 0–8 = select body */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
@@ -74,11 +78,15 @@ export default function App() {
         e.preventDefault();
         setPlaying((p) => !p);
       } else if (e.key === "Escape") {
-        setSelectedId(null);
+        if (aboutRef.current) setShowAbout(false);
+        else setSelectedId(null);
       } else if ((e.key === "t" || e.key === "T") && tag !== "INPUT") {
         setShowTrails((v) => !v);
       } else if ((e.key === "l" || e.key === "L") && tag !== "INPUT") {
         setShowLabels((v) => !v);
+      } else if (/^[0-8]$/.test(e.key) && tag !== "INPUT") {
+        const n = Number(e.key);
+        setSelectedId(n === 0 ? SUN.id : PLANETS[n - 1].id);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -106,7 +114,7 @@ export default function App() {
       <Starfield />
 
       {/* header */}
-      <header className="relative z-20 flex h-[58px] shrink-0 items-center justify-between gap-3 border-b border-line bg-panel/70 px-4 backdrop-blur-sm sm:px-6">
+      <header className="relative z-20 flex h-[58px] shrink-0 items-center justify-between gap-2 border-b border-line bg-panel/70 px-4 backdrop-blur-sm sm:gap-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <Logo />
           <div className="min-w-0 leading-tight">
@@ -122,9 +130,11 @@ export default function App() {
           <div className="hidden font-mono text-[10px] tracking-[0.18em] text-dim md:block">
             1s = {BASE_DAYS_PER_SECOND * speed} SIM DAYS
           </div>
-          <Toggle on={showTrails} onClick={() => setShowTrails((v) => !v)} label="TRAILS" />
-          <Toggle on={showLabels} onClick={() => setShowLabels((v) => !v)} label="LABELS" />
-          <div className="flex h-8 items-center gap-2 rounded-full border border-line px-3">
+          <div className="hidden sm:flex sm:gap-2">
+            <Toggle on={showTrails} onClick={() => setShowTrails((v) => !v)} label="TRAILS" />
+            <Toggle on={showLabels} onClick={() => setShowLabels((v) => !v)} label="LABELS" />
+          </div>
+          <div className="hidden h-8 items-center gap-2 rounded-full border border-line px-3 md:flex">
             <span
               className={`h-1.5 w-1.5 rounded-full ${
                 playing ? "status-blip bg-mint" : "bg-solar"
@@ -134,6 +144,12 @@ export default function App() {
               {playing ? "LIVE SIM" : "PAUSED"}
             </span>
           </div>
+          <button
+            onClick={() => setShowAbout(true)}
+            className="flex h-8 items-center rounded-full border border-solar/40 px-3 font-mono text-[10px] tracking-[0.18em] text-solar transition-colors hover:bg-solar hover:text-void"
+          >
+            À PROPOS
+          </button>
         </div>
       </header>
 
@@ -179,6 +195,9 @@ export default function App() {
         selectedId={selectedId}
         onSelectId={setSelectedId}
       />
+
+      {/* about overlay */}
+      {showAbout && <AboutPage onClose={() => setShowAbout(false)} />}
     </div>
   );
 }
