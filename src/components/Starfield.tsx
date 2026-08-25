@@ -52,7 +52,7 @@ const Layer = ({ stars, drift }: { stars: Star[]; drift: string }) => (
   </div>
 );
 
-/** Layered deep-space backdrop: vignette, faint galactic band, two parallax starfields. */
+/** Layered deep-space backdrop: vignette, galactic band, two pointer-parallax starfields. */
 const Starfield = memo(() => {
   const far = useMemo(() => makeStars(150, 0.6, 1.5, 1), []);
   const near = useMemo(() => makeStars(64, 1.4, 2.6, 2), []);
@@ -82,8 +82,12 @@ const Starfield = memo(() => {
           background: "radial-gradient(34% 30% at 50% 50%, rgba(255,157,46,0.055), transparent 70%)",
         }}
       />
-      <Layer stars={far} drift="star-drift-slow" />
-      <Layer stars={near} drift="star-drift" />
+      <div className="par-far absolute inset-0">
+        <Layer stars={far} drift="star-drift-slow" />
+      </div>
+      <div className="par-near absolute inset-0">
+        <Layer stars={near} drift="star-drift" />
+      </div>
     </div>
   );
 });

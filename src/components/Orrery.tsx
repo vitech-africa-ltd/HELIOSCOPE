@@ -6,6 +6,7 @@ import {
   SUN_RADIUS,
   bodyRadius,
   orbitRadius,
+  type Body,
 } from "../data/planets";
 
 const C = 500; // viewBox centre
@@ -15,14 +16,88 @@ const CA = 285; // semi-major axis
 const CE = 0.62; // eccentricity
 const CPHI = (-32 * Math.PI) / 180; // orientation
 const CT = 1400; // orbital period in sim days
+const TRAIL_SAMPLES = 16;
 
 interface OrreryProps {
   simDays: number;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  showLabels: boolean;
+  trailDays: number;
 }
 
-export default function Orrery({ simDays, selectedId, onSelect }: OrreryProps) {
+/** Subtle surface treatment per planet type, clipped to the body disc. */
+function SurfaceDetail({ p, vr }: { p: Body; vr: number }) {
+  if (!p.detail) return null;
+  const clip = `url(#clip-${p.id})`;
+
+  if (p.detail === "banded") {
+    return (
+      <g clipPath={clip}>
+        {p.id === "jupiter" && (
+          <>
+            <rect x={-vr} y={-0.55 * vr} width={2 * vr} height={0.22 * vr} fill={p.colorDeep} opacity="0.3" />
+            <rect x={-vr} y={-0.06 * vr} width={2 * vr} height={0.3 * vr} fill={p.colorDeep} opacity="0.18" />
+            <rect x={-vr} y={0.44 * vr} width={2 * vr} height={0.17 * vr} fill={p.colorDeep} opacity="0.26" />
+            <rect x={-vr} y={-0.3 * vr} width={2 * vr} height={0.1 * vr} fill="#f7e3c4" opacity="0.2" />
+            <ellipse cx={0.32 * vr} cy={0.34 * vr} rx={0.2 * vr} ry={0.13 * vr} fill="#c9603a" opacity="0.85" />
+          </>
+        )}
+        {p.id === "saturn" && (
+          <>
+            <rect x={-vr} y={-0.5 * vr} width={2 * vr} height={0.2 * vr} fill={p.colorDeep} opacity="0.17" />
+            <rect x={-vr} y={-0.04 * vr} width={2 * vr} height={0.26 * vr} fill={p.colorDeep} opacity="0.2" />
+            <rect x={-vr} y={0.42 * vr} width={2 * vr} height={0.15 * vr} fill={p.colorDeep} opacity="0.15" />
+          </>
+        )}
+        {p.id === "uranus" && (
+          <>
+            <rect x={-vr} y={-0.14 * vr} width={2 * vr} height={0.3 * vr} fill={p.colorDeep} opacity="0.1" />
+            <rect x={-vr} y={0.36 * vr} width={2 * vr} height={0.12 * vr} fill={p.colorDeep} opacity="0.12" />
+          </>
+        )}
+        {p.id === "neptune" && (
+          <>
+            <rect x={-vr} y={-0.46 * vr} width={2 * vr} height={0.2 * vr} fill={p.colorDeep} opacity="0.24" />
+            <rect x={-vr} y={0.16 * vr} width={2 * vr} height={0.24 * vr} fill={p.colorDeep} opacity="0.18" />
+            <ellipse cx={-0.24 * vr} cy={-0.08 * vr} rx={0.18 * vr} ry={0.11 * vr} fill="#1d2f7a" opacity="0.8" />
+          </>
+        )}
+      </g>
+    );
+  }
+
+  if (p.detail === "capped") {
+    return (
+      <g clipPath={clip}>
+        <ellipse
+          cx={0}
+          cy={-0.86 * vr}
+          rx={p.id === "earth" ? 0.5 * vr : 0.34 * vr}
+          ry={p.id === "earth" ? 0.2 * vr : 0.14 * vr}
+          fill={p.id === "earth" ? "#eaf6ff" : "#f5efe6"}
+          opacity="0.9"
+        />
+        {p.id === "earth" && (
+          <>
+            <path d={`M ${-0.7 * vr} ${0.16 * vr} Q 0 ${0.55 * vr} ${0.75 * vr} ${0.1 * vr}`} fill="none" stroke="#ffffff" strokeOpacity="0.22" strokeWidth={0.11 * vr} strokeLinecap="round" />
+            <path d={`M ${-0.5 * vr} ${-0.34 * vr} Q ${0.15 * vr} ${-0.02 * vr} ${0.6 * vr} ${-0.4 * vr}`} fill="none" stroke="#ffffff" strokeOpacity="0.18" strokeWidth={0.08 * vr} strokeLinecap="round" />
+          </>
+        )}
+      </g>
+    );
+  }
+
+  /* veiled — Venus cloud streaks */
+  return (
+    <g clipPath={clip}>
+      <path d={`M ${-0.75 * vr} ${-0.2 * vr} Q 0 ${-0.55 * vr} ${0.75 * vr} ${-0.15 * vr}`} fill="none" stroke="#ffffff" strokeOpacity="0.16" strokeWidth={0.13 * vr} strokeLinecap="round" />
+      <path d={`M ${-0.7 * vr} ${0.3 * vr} Q ${0.05 * vr} 0 ${0.72 * vr} ${0.35 * vr}`} fill="none" stroke="#ffffff" strokeOpacity="0.12" strokeWidth={0.1 * vr} strokeLinecap="round" />
+    </g>
+  );
+}
+
+export default function Orrery({ simDays, selectedId, onSelect, showLabels, trailDays }: OrreryProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const asteroids = useMemo(
@@ -75,7 +150,7 @@ export default function Orrery({ simDays, selectedId, onSelect }: OrreryProps) {
     return parts.join(" ") + " Z";
   }, []);
 
-  /* live comet state (Kepler-ish: equation of centre for variable speed) */
+  /* live comet state (equation of centre → variable speed along the ellipse) */
   const meanAnomaly = (2 * Math.PI * simDays) / CT + 1.35;
   const theta = meanAnomaly + 2 * CE * Math.sin(meanAnomaly);
   const cr = (CA * (1 - CE * CE)) / (1 + CE * Math.cos(theta));
@@ -128,6 +203,11 @@ export default function Orrery({ simDays, selectedId, onSelect }: OrreryProps) {
           <filter id="soft-blur" x="-80%" y="-80%" width="260%" height="260%">
             <feGaussianBlur stdDeviation="5" />
           </filter>
+          {PLANETS.filter((p) => p.detail).map((p) => (
+            <clipPath key={`clip-${p.id}`} id={`clip-${p.id}`}>
+              <circle cx="0" cy="0" r={bodyRadius(p.diameterKm)} />
+            </clipPath>
+          ))}
         </defs>
 
         {/* instrument tick ring */}
@@ -169,6 +249,42 @@ export default function Orrery({ simDays, selectedId, onSelect }: OrreryProps) {
             </g>
           );
         })}
+
+        {/* motion trails (recent swept arc) */}
+        {trailDays > 1.5 &&
+          PLANETS.map((p) => {
+            const r = orbitRadius(p.distanceAU);
+            const span = Math.min(trailDays, p.periodDays * 0.33);
+            if (span < 1) return null;
+            const pts: [number, number][] = [];
+            for (let k = 0; k <= TRAIL_SAMPLES; k++) {
+              const d = simDays - (span * k) / TRAIL_SAMPLES;
+              const a = ((p.startAngleDeg + (360 * d) / p.periodDays) * Math.PI) / 180;
+              pts.push([C + r * Math.cos(a), C + r * Math.sin(a)]);
+            }
+            const active = selectedId === p.id;
+            return (
+              <g key={`trail-${p.id}`} pointerEvents="none">
+                {pts.slice(0, -1).map((pt, i) => {
+                  const [x2, y2] = pts[i + 1];
+                  const f = (TRAIL_SAMPLES - 1 - i) / (TRAIL_SAMPLES - 1);
+                  return (
+                    <line
+                      key={i}
+                      x1={pt[0].toFixed(1)}
+                      y1={pt[1].toFixed(1)}
+                      x2={x2.toFixed(1)}
+                      y2={y2.toFixed(1)}
+                      stroke={p.color}
+                      strokeWidth={0.5 + 1.9 * f}
+                      strokeOpacity={(active ? 0.6 : 0.38) * f * f}
+                      strokeLinecap="round"
+                    />
+                  );
+                })}
+              </g>
+            );
+          })}
 
         {/* asteroid belt, slowly shepherded around */}
         <g transform={`rotate(${(simDays * 0.05) % 360} ${C} ${C})`}>
@@ -215,7 +331,7 @@ export default function Orrery({ simDays, selectedId, onSelect }: OrreryProps) {
             fontSize="12"
             letterSpacing="2.5"
             fill={sunSelected ? "#ffc45e" : "#8b93a8"}
-            opacity={sunSelected || hoveredId === SUN.id ? 1 : 0.55}
+            opacity={showLabels || sunSelected || hoveredId === SUN.id ? (sunSelected ? 1 : 0.75) : 0}
           >
             SUN
           </text>
@@ -230,6 +346,7 @@ export default function Orrery({ simDays, selectedId, onSelect }: OrreryProps) {
           const vr = bodyRadius(p.diameterKm);
           const selected = selectedId === p.id;
           const hovered = hoveredId === p.id;
+          const labelOn = showLabels || selected || hovered;
 
           return (
             <g
@@ -252,6 +369,7 @@ export default function Orrery({ simDays, selectedId, onSelect }: OrreryProps) {
                   </g>
                 )}
                 <circle r={vr} fill={`url(#grad-${p.id})`} />
+                <SurfaceDetail p={p} vr={vr} />
                 {selected && (
                   <circle r={vr + 6.5} fill="none" stroke={p.color} strokeOpacity="0.95" strokeWidth="1.1" strokeDasharray="3 6" strokeLinecap="round">
                     <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="14s" repeatCount="indefinite" />
@@ -265,7 +383,7 @@ export default function Orrery({ simDays, selectedId, onSelect }: OrreryProps) {
                 fontSize="13"
                 letterSpacing="2"
                 fill={selected ? p.color : "#94a0bc"}
-                opacity={selected ? 1 : hovered ? 0.95 : 0.55}
+                opacity={labelOn ? (selected ? 1 : hovered ? 0.95 : 0.55) : 0}
               >
                 {p.name.toUpperCase()}
               </text>
